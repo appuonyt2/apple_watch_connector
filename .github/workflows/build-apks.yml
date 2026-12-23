@@ -19,12 +19,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android NDK
+      - name: Install required Android NDK
         run: |
+          NDK_VER=$(grep -oE 'ndkVersion\s*=\s*"[^"]+"|ndkVersion\s+"[^"]+"' apple-watch-bridge/app/build.gradle | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          if [ -z "$NDK_VER" ]; then
+            NDK_VER="28.0.13004108"
+          fi
+          echo "Detected NDK version: $NDK_VER"
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.3.11579264"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> $GITHUB_ENV
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> $GITHUB_ENV
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VER"
+          echo "sdk.dir=$ANDROID_HOME" > apple-watch-bridge/local.properties
+          echo "ndk.dir=$ANDROID_HOME/ndk/$NDK_VER" >> apple-watch-bridge/local.properties
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
 
       - name: Set up Rust (aarch64-linux-android)
         uses: dtolnay/rust-toolchain@stable
